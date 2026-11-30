@@ -44,7 +44,8 @@ fn asking_of(script: String, store: String) : Asking = Asking {
   reuse: true,
   every_kill: false,
   whole: false,
-  sample: None
+  sample: None,
+  tests_from: []
 }
 
 fn measured(script: String, store: String) : Found / Process + Spawn + Clock + File + Stderr =

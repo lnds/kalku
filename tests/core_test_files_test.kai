@@ -1,0 +1,52 @@
+import kalku.wire.shapes
+import kalku.core.test_files
+
+fn ran() : [(String, String)] = [
+  ("test/a_test.exs:3", "test/a_test.exs"),
+  ("test/a_test.exs:9", "test/a_test.exs"),
+  ("test/b_test.exs:4", "test/b_test.exs")
+]
+
+fn passing() : [String] = ["test/a_test.exs:3", "test/a_test.exs:9", "test/b_test.exs:4"]
+
+test "the tests of a named file are the ones the kalku said are in it" {
+  assert sort(tests_in(["test/a_test.exs"], ran(), passing()) |> unwrap_or([]))
+    == ["test/a_test.exs:3", "test/a_test.exs:9"]
+  assert tests_in(["./test/b_test.exs"], ran(), passing()) == Ok(["test/b_test.exs:4"])
+}
+
+# A failing test judges nothing, so it is not one a run is judged by.
+test "a failing test of a named file is not among them" {
+  assert tests_in(["test/a_test.exs"], ran(), ["test/a_test.exs:9"]) == Ok(["test/a_test.exs:9"])
+}
+
+# A run judged by nothing would call every wekufe uncovered.
+test "a named file with no passing test is an error that names it" {
+  match tests_in(["test/a_test.exs", "test/c_test.exs"], ran(), passing()) {
+    Err(why) -> {
+      assert is_some(index_of(why, "`test/c_test.exs`"))
+      assert is_none(index_of(why, "`test/a_test.exs`"))
+    }
+    Ok(_) -> {
+      assert false
+    }
+  }
+  assert is_err(tests_in(["test/b_test.exs"], ran(), ["test/a_test.exs:3"]))
+}
+
+test "coverage keeps only the tests a run is judged by" {
+  let entries = [
+    CoverageEntry { file: "lib/a.ex", line: 3, tests: ["test/a_test.exs:3", "test/b_test.exs:4"] },
+    CoverageEntry { file: "lib/a.ex", line: 7, tests: ["test/b_test.exs:4"] }
+  ]
+  assert covered_by(entries, t => t == "test/a_test.exs:3")
+    == [
+      CoverageEntry { file: "lib/a.ex", line: 3, tests: ["test/a_test.exs:3"] },
+      CoverageEntry { file: "lib/a.ex", line: 7, tests: [] }
+    ]
+}
+
+test "a report says what it was judged by, and nothing for the suite" {
+  assert judged_line([]) == ""
+  assert is_some(index_of(judged_line(["test/a_test.exs"]), "judged by `test/a_test.exs` alone"))
+}

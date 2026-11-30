@@ -54,6 +54,7 @@ pub fn json(r: Report, exit: Int) : String {
         ...optional("commit", r.commit |> map(JStr)),
         ...optional("whole", if r.whole { Some(JBool(true)) } else { None }),
         ...optional("sample", r.sample |> map(s => sample_json(r.counts, s))),
+        ...if is_empty(r.judged_by) { [] } else { [("judged_by", strings(r.judged_by))] },
         ("uncovered", JArr(r.uncovered | (s => to_json(s)))),
         ("troubles", JArr(r.troubles | (t => to_json(t)))),
         ...optional("suite", suite |> map(strings)),
@@ -263,6 +264,13 @@ fn written_from(v: JsonValue) : Result[Written, String] {
         plan: (json_bind_opt(json_bind_field(v, "plan"), "plan", planmark_of_json)
           |> map_err(said))!,
         commit: (json_bind_opt_string(json_bind_field(v, "commit"), "commit") |> map_err(said))!,
+        judged_by: ((json_bind_opt_list(
+          json_bind_field(v, "judged_by"),
+          "judged_by",
+          json_bind_string
+        )
+          |> map_err(said))!)
+          |> unwrap_or([]),
         whole: ((json_bind_opt_bool(json_bind_field(v, "whole"), "whole") |> map_err(said))!)
           |> unwrap_or(false),
         costs: match json_bind_field(v, "test_costs") {

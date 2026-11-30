@@ -17,22 +17,30 @@ import kalku.core.ratchet
 import kalku.core.setting_up
 import kalku.cli
 
-# A floor is about the whole score, and a shard has the score of the wekufe
-# that fell to it. Held to the floor, a shard that drew the hard part of a
-# project would fail a build the project passes, and one that drew the easy
-# part would pass one it fails.
-#[doc("The policy a run answers to: none of the floors, for a shard.")]
-pub fn held_to(policy: Policy, wanted: Wanted) : Policy / Stderr = match wanted.shard {
+#[doc("The policy a run answers to: none of the floors, for a shard or a run judged by some test files.")]
+pub fn held_to(policy: Policy, wanted: Wanted) : Policy / Stderr = match unheld(wanted) {
   None -> policy
-  Some(s) -> {
-    if is_some(policy.threshold) {
-      Stderr.eprint(
-        "kalku: shard #{s.index} of #{s.count} is not held to `score.threshold`: its score is of a part. `kalku merge` over every shard's report holds the whole project to it"
-      )
-    } else {
-      ()
-    }
+  Some(why) -> {
+    if is_some(policy.threshold) { Stderr.eprint("kalku: #{why}") } else { () }
     no_policy()
+  }
+}
+
+# A floor is about the whole score. A shard has the score of the wekufe that
+# fell to it: held to the floor, a shard that drew the hard part of a project
+# would fail a build the project passes, and one that drew the easy part
+# would pass one it fails. A run judged by some test files has a score lower
+# than the suite's by every wekufe only another test kills.
+fn unheld(wanted: Wanted) : Option[String] = match wanted.shard {
+  Some(s) -> Some(
+    "shard #{s.index} of #{s.count} is not held to `score.threshold`: its score is of a part. `kalku merge` over every shard's report holds the whole project to it"
+  )
+  None -> if is_empty(wanted.tests) {
+    None
+  } else {
+    Some(
+      "a run judged by `--tests` is not held to `score.threshold`: its score is of those tests, not of the suite"
+    )
   }
 }
 
@@ -62,7 +70,10 @@ pub fn held_by_ratchet(c: Config, wanted: Wanted, stored: Option[String]) : Resu
     } else {
       Ok(c.policy)
     }
-  } else if wanted.store or (not wanted.all) or is_some(wanted.shard) {
+  } else if wanted.store
+    or (not wanted.all)
+    or is_some(wanted.shard)
+    or (not is_empty(wanted.tests)) {
     Ok(c.policy)
   } else {
     match stored {

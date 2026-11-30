@@ -150,6 +150,20 @@ the whole project's score likely lies in, at 95% confidence. It is an
 estimate and says so: it stores no baseline, and a project held to a
 threshold or a ratchet gets `could not measure` (exit `2`), not a pass.
 
+A run asks whether the suite kills each wekufe. To ask whether one test
+file does, without leaning on tests elsewhere, name it:
+
+```sh
+kalku run lib/my_app/parser.ex --tests test/my_app/parser_test.exs
+```
+
+Each wekufe is then cast against the tests of that file that reach it, and
+a wekufe they do not reach is `no_coverage`. The report says what it was
+judged by, since a wekufe only another file's test kills counts as
+survived. `--tests` can be repeated. Such a run is not held to the
+project's threshold or ratchet, and goes with neither `--store-baseline`,
+`--sample` nor `--every-kill`, which are about the whole suite.
+
 The kalku runs with the environment kalku was started in, and nothing
 else. A project that sets its environment with direnv gets it from a shell
 where direnv is loaded, or with `direnv exec . kalku run lib/thing.ex`; a
@@ -373,6 +387,7 @@ Reports use plain words (`killed`, `survived`, `timeout`) so a CI log reads with
 | **Survivors shown as they are found** — on a terminal, each one as the report will show it, once nothing left in the run can change it | done |
 | **`--since <ref>`** — measure what a change touched, and block on holes it introduced | done |
 | **`--sample <n>`** — a score of the whole project from part of it, with the range it lies in | done |
+| **`--tests <file>`** — each wekufe judged by the tests of some files alone, to see what one test file catches by itself | done |
 | **`--watch`** — run again on every save, until interrupted; the kalku stay warm between runs and reload what each save changed, and the incremental baseline keeps the suite to what the change can reach | done |
 | **`[score] ratchet`** — the score of the whole project may not drop below the baseline stored with `--store-baseline` | done |
 | **`kalku merge`** — the reports of `--shard` jobs combined into the whole project's, held to the threshold and the ratchet, refused unless they are every part of one plan | done |

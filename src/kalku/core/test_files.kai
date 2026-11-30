@@ -1,0 +1,54 @@
+#[doc("""
+Judging a run by some test files alone.
+
+A run asks whether the suite kills a wekufe; a run limited to test files
+asks whether those files do, without leaning on tests elsewhere. Test ids
+are opaque here, so a test belongs to a file because the kalku said so in
+its baseline, never because its id looks like a path.
+
+The narrowing is of what the plan casts against, which is also what an
+outcome is recalled by: a kill is recalled only for a test that judges
+the wekufe now, so a run limited to some files recalls none made by the
+others.
+""")]
+
+import kalku.wire.shapes
+import kalku.core.lookup
+import kalku.core.distinct
+
+#[doc("""
+The tests a run is judged by, of those the baseline ran without failing:
+the ones in the named files.
+
+`ran` pairs each test with the file the kalku said it is in; `judging`
+is the tests that passed. A named file with no such test is an error that
+names it, since a run judged by nothing would call every wekufe uncovered.
+""")]
+pub fn tests_in(named: [String], ran: [(String, String)], judging: [String]) : Result[
+  [String],
+  String
+] {
+  let wanted = named | plain
+  let passing = member_of(judging)
+  let chosen = ran |? (r => passing(r.fst) and contains(wanted, plain(r.snd)))
+  let found = member_of(chosen | (r => plain(r.snd)))
+  match wanted |? (f => not found(f)) {
+    [] -> Ok(distinct(chosen | .fst))
+    missing -> Err(
+      "`--tests` names #{join(missing | (f => "`#{f}`"), ", ")}, where the baseline ran no passing test: name a test file as the project's suite runs it, from the project's root"
+    )
+  }
+}
+
+#[doc("Coverage with only these tests in it: a line they do not reach keeps no test, and is no one's to judge.")]
+pub fn covered_by(entries: [CoverageEntry], keep: (String) -> Bool) : [CoverageEntry] =
+  entries | (e => CoverageEntry { ...e, tests: e.tests |? keep })
+
+#[doc("The line a report gives a run judged by some test files: empty for a run judged by the suite.")]
+pub fn judged_line(files: [String]) : String = if is_empty(files) {
+  ""
+} else {
+  "judged by #{join(files | (f => "`#{f}`"), ", ")} alone: a wekufe only another test kills counts here as survived, and one those tests do not reach as no coverage"
+}
+
+fn plain(path: String) : String = drop_prefix(path, "./") ?? path

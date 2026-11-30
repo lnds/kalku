@@ -366,7 +366,8 @@ fn asking_for(
   touched: touched,
   shard: wanted.shard,
   every_kill: wanted.every_kill,
-  sample: wanted.sample
+  sample: wanted.sample,
+  tests_from: wanted.tests
 }
 
 # What every run is asked, whoever asks it: the project's spells and
@@ -409,7 +410,8 @@ fn asking_of(
   reuse: false,
   every_kill: false,
   whole: false,
-  sample: None
+  sample: None,
+  tests_from: []
 }
 
 fn kept_at(asking: Asking, c: Config, root: String, whole: Bool) : Asking / Env + Process {

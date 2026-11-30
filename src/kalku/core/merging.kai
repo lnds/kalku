@@ -229,6 +229,7 @@ pub fn combined(first: Report, rest: [Report]) : Report {
     commit: first.commit,
     whole: true,
     sample: None,
+    judged_by: first.judged_by,
     costs: added_costs(parts | .costs),
     weighed: match parts
       || (p => match p.weighed {

@@ -41,7 +41,8 @@ fn asking_of(script: String) : Asking = Asking {
   reuse: false,
   every_kill: false,
   whole: false,
-  sample: None
+  sample: None,
+  tests_from: []
 }
 
 fn hashed(a: String) : [FileHash] =

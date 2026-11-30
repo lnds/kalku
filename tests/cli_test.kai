@@ -111,7 +111,8 @@ test "run takes the files to measure, and how much of them" {
         store: false,
         watch: false,
         every_kill: false,
-        sample: None
+        sample: None,
+        tests: []
       }
     )
   assert cli.parse_args(["run", "--limit", "6", "-v", "lib/a.ex"])
@@ -127,7 +128,8 @@ test "run takes the files to measure, and how much of them" {
       store: false,
       watch: false,
       every_kill: false,
-      sample: None
+      sample: None,
+      tests: []
     })
 }
 
@@ -153,7 +155,8 @@ test "run with nothing named is still a run" {
       store: false,
       watch: false,
       every_kill: false,
-      sample: None
+      sample: None,
+      tests: []
     })
 }
 
@@ -184,7 +187,8 @@ test "run takes the shape it should print in" {
       store: false,
       watch: false,
       every_kill: false,
-      sample: None
+      sample: None,
+      tests: []
     })
   assert cli.parse_args(["run", "--format", "github", "lib/a.ex"])
     == Measure(Wanted {
@@ -199,7 +203,8 @@ test "run takes the shape it should print in" {
       store: false,
       watch: false,
       every_kill: false,
-      sample: None
+      sample: None,
+      tests: []
     })
   assert cli.parse_args(["run", "--format"])
     == Misused("`--format` needs a name: human, agent, json or github")
@@ -224,7 +229,8 @@ test "cast names wekufe, show names one, and both need a name" {
         store: false,
         watch: false,
         every_kill: false,
-        sample: None
+        sample: None,
+        tests: []
       }
     )
   assert cli.parse_args(["cast"]) == Misused("`kalku cast` needs a wekufe to re-cast")
@@ -261,7 +267,8 @@ test "run takes the ref a change started from" {
         store: false,
         watch: false,
         every_kill: false,
-        sample: None
+        sample: None,
+        tests: []
       }
     )
   assert cli.parse_args(["run", "lib/a.ex", "--since", "main", "--format", "github"])
@@ -278,7 +285,8 @@ test "run takes the ref a change started from" {
         store: false,
         watch: false,
         every_kill: false,
-        sample: None
+        sample: None,
+        tests: []
       }
     )
 }
@@ -357,7 +365,8 @@ test "run --watch is a run that goes on" {
       shape: AsAgent,
       watch: true,
       every_kill: false,
-      sample: None
+      sample: None,
+      tests: []
     })
 }
 
@@ -411,5 +420,32 @@ test "a sample stores no baseline" {
   assert parse_args(["run", "--all", "--sample", "50", "--store-baseline"])
     == Misused(
       "`--store-baseline` stores the score of the whole project: it goes with `--all`, and with neither `--shard`, `--limit` nor `--sample`"
+    )
+}
+
+# A run judged by some test files has the score of those files: it stores
+# nothing the whole is held to, estimates nothing about it, and weighs no
+# suite it left out.
+test "run --tests judges by those test files, and by no other" {
+  assert parse_args(["run", "lib/a.ex", "--tests", "test/a_test.exs", "--tests", "test/b_test.exs"])
+    == Measure(
+      Wanted {
+        ...nothing_wanted(),
+        files: ["lib/a.ex"],
+        tests: ["test/a_test.exs", "test/b_test.exs"]
+      }
+    )
+  assert parse_args(["run", "--tests"])
+    == Misused("`--tests` needs a test file, such as `test/my_app/parser_test.exs`")
+  assert parse_args(["run", "--tests", "--all"])
+    == Misused("`--tests` takes a test file, not the option `--all`")
+  let whole =
+    "`--tests` judges wekufe by some test files alone: it goes with neither `--store-baseline`, `--sample` nor `--every-kill`, which are about the whole suite"
+  assert parse_args(["run", "--all", "--store-baseline", "--tests", "t.exs"]) == Misused(whole)
+  assert parse_args(["run", "--all", "--sample", "5", "--tests", "t.exs"]) == Misused(whole)
+  assert parse_args(["run", "--all", "--every-kill", "--tests", "t.exs"]) == Misused(whole)
+  assert parse_args(["cast", "w1", "--tests", "t.exs"])
+    == Misused(
+      "`kalku cast` re-casts against the tests that reach a wekufe; `--tests` is for `kalku run`"
     )
 }

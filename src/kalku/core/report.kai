@@ -25,6 +25,7 @@ import kalku.core.costing
 import kalku.core.kills
 import kalku.core.lookup
 import kalku.core.sampling
+import kalku.core.test_files
 
 # Enough test ids to recognise the guard that ran, before the list stops
 # being something a reader reads.
@@ -102,6 +103,7 @@ pub type Report = {
   costs: [TestCost],
   weighed: Option[Weighed],
   sample: Option[Sampled],
+  judged_by: [String],
   log: Option[String]
 }
 
@@ -145,12 +147,18 @@ pub fn human(r: Report) : String = join(
     ...deferred_block(r.deferred, is_some(r.stopped)),
     ...costly_block(r.costs, r.reused),
     ...weighed_block(r.weighed, r.costs),
+    ...judged_block(r.judged_by),
     summary_line(r),
     ...suppression_block(r),
     ...blocker_block(r)
   ],
   "\n"
 )
+
+# Said where the score is read, because the score is of those tests and
+# not of the suite.
+fn judged_block(files: [String]) : [String] =
+  if is_empty(files) { [] } else { [judged_line(files), ""] }
 
 # The kalku's own words, as with every reason only a kalku knows: why it
 # measured which tests reach a line and would not stand behind the answer.

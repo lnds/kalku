@@ -48,7 +48,8 @@ fn asking_of(spec: PoolSpec) : Asking = Asking {
   reuse: false,
   every_kill: false,
   whole: false,
-  sample: None
+  sample: None,
+  tests_from: []
 }
 
 fn after_writing(said: [String], from: Int, upto: Int) : [String] = if from >= upto {

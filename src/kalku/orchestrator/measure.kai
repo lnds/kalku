@@ -55,6 +55,7 @@ import kalku.core.reusing
 import kalku.core.distinct
 import kalku.core.lookup
 import kalku.core.sampling
+import kalku.core.test_files
 
 #[doc("What to measure, and with what.")]
 #[derive(Eq, Show)]
@@ -75,7 +76,8 @@ pub type Asking = {
   reuse: Bool,
   every_kill: Bool,
   whole: Bool,
-  sample: Option[Int]
+  sample: Option[Int],
+  tests_from: [String]
 }
 
 # `durations` holds pairs, which have no `Eq`, so this record derives
@@ -235,9 +237,11 @@ fn interview(
 # A run over some files asks a kalku that can for the tests that may reach
 # them, and leaves the rest until something is left for them to judge. Only
 # where the kalku can run that rest later, in place, before the pool it
-# casts in is gone.
+# casts in is gone. A run judged by some test files runs the whole suite:
+# a deferred test comes without the file it is in.
 fn scope_of(asking: Asking, caps: [Capability]) : BaselineScope =
   if asking.whole
+    or (not is_empty(asking.tests_from))
     or (not contains(caps, ScopedBaseline))
     or (not contains(caps, CastAfterBaseline)) {
     Whole
@@ -325,7 +329,9 @@ pub fn read_by(
   let narrowed =
     reported |> map(entries => told.without(entries ++ coverage_of(kept), failing | .test_id))
   let recalling = recalling_of(keeping, asking.reuse, prints_from(baseline, kept))
-  Ok(
+  only_by(
+    asking.tests_from,
+    files_ran(baseline, kept),
     Known {
       sites: sites,
       tests: suite,
@@ -342,6 +348,28 @@ pub fn read_by(
       recalling: recalling
     }
   )
+}
+
+# What a run judged by some test files knows: the tests in them, and the
+# coverage and timings of those alone. A run judged by the suite knows all.
+fn only_by(named: [String], ran: [(String, String)], known: Known) : Result[Known, String] =
+  if is_empty(named) {
+    Ok(known)
+  } else {
+    let keep = member_of(tests_in(named, ran, known.tests)!)
+    Ok(
+      Known {
+        ...known,
+        tests: known.tests |? keep,
+        coverage: known.coverage |> option.map(entries => covered_by(entries, keep)),
+        durations: known.durations |? (d => keep(d.fst))
+      }
+    )
+  }
+
+fn files_ran(reply: KalkuReply, kept: [Kept]) : [(String, String)] = match reply {
+  BaselineDone(m) -> (m.tests | (t => (t.test_id, t.file))) ++ (kept | (k => (k.test_id, k.file)))
+  _ -> kept | (k => (k.test_id, k.file))
 }
 
 fn greet(k: Kalku, asking: Asking) : Result[Unit, String] / Process =
@@ -601,7 +629,8 @@ pub fn found_after(asking: Asking, p: Planned, cast: Casting) : Found / Telling 
   let whole_report = Report {
     ...measured,
     costs: test_costs(p.casts, p.known.durations),
-    recalled: length(taken)
+    recalled: length(taken),
+    judged_by: asking.tests_from
   }
   Found {
     # One that cast nothing has nothing to report but why it stopped.
@@ -800,6 +829,7 @@ pub fn report_of(ready: Plan, casting: Casting, known: Known) : Report {
     reused: known.reused,
     recalled: 0,
     deferred: length(known.deferred),
+    judged_by: [],
     shard: None,
     stopped: None,
     plan: None,
