@@ -9,10 +9,16 @@ fn at(root: String) : Work = Work { root: root, copy: root, oracle: None }
 
 fn copied(name: String) : String / Process {
   let root = "fixtures/reni/#{name}"
-  let _ = proc.wait(proc.start("/bin/rm", ["-rf", root]))
-  let _ = proc.wait(proc.start("/bin/mkdir", ["-p", "fixtures/reni"]))
-  let _ = proc.wait(proc.start("/bin/cp", ["-R", "fixtures/split", root]))
-  root
+  let made =
+    ran("/bin/rm", ["-rf", root])
+      and ran("/bin/mkdir", ["-p", "fixtures/reni"])
+      and ran("/bin/cp", ["-R", "fixtures/split", root])
+  if made { root } else { panic("could not copy fixtures/split to #{root}") }
+}
+
+fn ran(cmd: String, args: [String]) : Bool / Process = match proc.start(cmd, args) {
+  Ok(child) -> is_ok(proc.wait(child))
+  Err(_) -> false
 }
 
 fn print_of(found: Option[[Print]], id: String) : Option[String] =
@@ -58,7 +64,7 @@ test "each test module of a package has a fingerprint of its own" {
 test "a change to a source changes the fingerprint of the modules built from it alone" {
   let root = copied("split_source")
   let before = prints.of_package(at(root))
-  file.write("#{root}/split/alpha.kai", "pub fn next(n: Int) : Int = n + 2\n")
+  assert is_ok(file.write("#{root}/split/alpha.kai", "pub fn next(n: Int) : Int = n + 2\n"))
   let after = prints.of_package(at(root))
 
   assert print_of(after, ALPHA) != print_of(before, ALPHA)
@@ -69,9 +75,9 @@ test "a change to a source changes the fingerprint of the modules built from it 
 # no module builds from belongs to every module.
 test "a change to a file no module builds from changes every fingerprint" {
   let root = copied("split_data")
-  file.write("#{root}/tests/data.txt", "one")
+  assert is_ok(file.write("#{root}/tests/data.txt", "one"))
   let before = prints.of_package(at(root))
-  file.write("#{root}/tests/data.txt", "two")
+  assert is_ok(file.write("#{root}/tests/data.txt", "two"))
   let after = prints.of_package(at(root))
 
   assert print_of(after, ALPHA) != print_of(before, ALPHA)

@@ -604,9 +604,8 @@ pub fn found_after(asking: Asking, p: Planned, cast: Casting) : Found / Telling 
     recalled: length(taken)
   }
   Found {
-    report: 
     # One that cast nothing has nothing to report but why it stopped.
-    if is_some(whole_report.stopped) and is_empty(casting.verdicts) {
+    report: if is_some(whole_report.stopped) and is_empty(casting.verdicts) {
       None
     } else {
       Some(
@@ -673,11 +672,10 @@ pub fn inputs_for(asking: Asking, known: Known) : Inputs = Inputs {
   durations: known.durations,
   suppressed_ids: suppressed_by(asking.equivalents, known.sites),
   exclude: asking.exclude,
-  reach: 
   # A run asked about a change casts what the change touched and nothing
   # else: that is where the speed of checking a pull request comes from,
   # and where its question — did this introduce a hole — gets its answer.
-  match asking.touched {
+  reach: match asking.touched {
     Some(changes) -> Touched(changes)
     None -> Everything
   },
@@ -776,12 +774,11 @@ pub fn report_of(ready: Plan, casting: Casting, known: Known) : Report {
   Report {
     log: None,
     counts: tally(verdicts ++ uncovered ++ declared),
-    planned: 
     # What the plan held before `--limit` cut it, so a run that measured
     # part of a file cannot report the part's score as the file's. Less the
     # wekufe a kalku found no test ran: they were cast, and are counted with
     # the sites no test reaches, which no plan holds.
-    length(ready.to_cast) - length(filter(casting.verdicts, v => v.outcome == NoCoverage)),
+    planned: length(ready.to_cast) - length(filter(casting.verdicts, v => v.outcome == NoCoverage)),
     survivors: survivors_of(casting, known),
     on_changed_lines: 0,
     suppressions: SuppressionChanges {
