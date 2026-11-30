@@ -97,6 +97,10 @@ options:
   --sample <n>     with --all: cast n wekufe drawn from the whole project, the
                    same on every machine, and say the range its score lies in
   --shard <i/n>    cast only part i of n: the same part on every machine
+  --tests <file>   judge each wekufe by the tests in this file alone, and say
+                   so: does it catch these defects without the rest of the
+                   suite? Repeat it for more files. Not held to the project's
+                   threshold or ratchet
   --store-baseline store this run's score as the baseline `ratchet = true`
                    holds later runs of the whole project to
   --every-kill     with --all: cast each killed wekufe again without its killer

@@ -154,6 +154,20 @@ rango en que probablemente está el puntaje del proyecto completo, con 95% de
 confianza. Es una estimación y lo dice: no guarda baseline, y un proyecto con
 umbral o ratchet recibe `could not measure` (salida `2`), no un aprobado.
 
+Una corrida pregunta si la suite mata cada wekufe. Para preguntar si lo hace
+un archivo de tests, sin apoyarse en tests de otros archivos, nómbralo:
+
+```sh
+kalku run lib/my_app/parser.ex --tests test/my_app/parser_test.exs
+```
+
+Cada wekufe se castea entonces contra los tests de ese archivo que lo
+alcanzan, y uno que no alcanzan queda `no_coverage`. El reporte dice con qué
+se juzgó, porque un wekufe que solo mata el test de otro archivo cuenta como
+sobreviviente. `--tests` se puede repetir. Una corrida así no se compara con
+el umbral ni con el ratchet del proyecto, y no va con `--store-baseline`,
+`--sample` ni `--every-kill`, que son sobre la suite completa.
+
 El kalku corre con el entorno con el que se inició kalku, y nada más. Un
 proyecto que fija su entorno con direnv lo recibe desde una shell donde
 direnv está cargado, o con `direnv exec . kalku run lib/thing.ex`; una
@@ -379,6 +393,7 @@ Los reportes usan palabras simples (`killed`, `survived`, `timeout`) para que un
 | **Sobrevivientes mostrados apenas se encuentran**: en una terminal, cada uno como lo mostrará el reporte, una vez que nada de lo que queda de la corrida puede cambiarlo | hecho |
 | **`--since <ref>`** — mide lo que tocó un cambio, y bloquea por los hoyos que introdujo | hecho |
 | **`--sample <n>`** — un puntaje del proyecto completo a partir de una parte, con el rango en que está | hecho |
+| **`--tests <archivo>`** — cada wekufe juzgado solo por los tests de algunos archivos, para ver qué atrapa un archivo de tests por sí solo | hecho |
 | **`--watch`** — vuelve a correr en cada guardado, hasta que se interrumpe; los kalku siguen calientes entre corridas y recargan lo que cambió cada guardado, y el baseline incremental reduce la suite a lo que el cambio puede alcanzar | hecho |
 | **`[score] ratchet`** — el score del proyecto completo no puede bajar de la línea base guardada con `--store-baseline` | listo |
 | **`kalku merge`** — los reportes de los jobs con `--shard` combinados en el del proyecto completo, sujeto al umbral y al ratchet, y rechazado si no son todas las partes de un mismo plan | hecho |

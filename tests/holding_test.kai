@@ -65,3 +65,10 @@ test "storing a baseline nothing holds the score to is refused" {
   }
   assert held_by_ratchet(defaults(), whole(), None) == Ok(defaults().policy)
 }
+
+# Its score is of those tests, lower than the suite's by every wekufe only
+# another test kills.
+test "a run judged by some test files is held to no floor and no baseline" {
+  let judged = Wanted { ...whole(), tests: ["test/a_test.exs"] }
+  assert held_by_ratchet(with_ratchet(), judged, None) == Ok(with_ratchet().policy)
+}

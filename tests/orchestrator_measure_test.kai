@@ -43,7 +43,8 @@ fn asking_of(script: String) : Asking = Asking {
   reuse: false,
   every_kill: false,
   whole: false,
-  sample: None
+  sample: None,
+  tests_from: []
 }
 
 fn measured(script: String) : Found / Process + Spawn + Clock + File + Stderr =
@@ -231,4 +232,33 @@ test "a run that names a spell its kalku does not cast stops, naming it" {
 
   assert found.report == None
   assert is_some(index_of(found.failure |> unwrap_or(""), "does not cast `call`"))
+}
+
+# Line 3 is reached by both files and line 7 by `b_test.exs` alone. Judged
+# by `a_test.exs`, the run casts one wekufe, against its test; the other is
+# no one's to judge. The script answers one cast: a second would end it.
+fn judged_by_a(files: [String]) : Found =
+  measured_with(Asking { ...asking_of("judged_by_one_file.ndjson"), tests_from: files })
+
+test "a run judged by one test file casts against its tests, and says so" {
+  let found = judged_by_a(["test/a_test.exs"])
+
+  assert found.failure == None
+  assert (found.cast | (c => (c.wekufe, c.outcome))) == [("s3", Killed)]
+  match found.report {
+    Some(r) -> {
+      assert r.counts.no_coverage == 1
+      assert r.judged_by == ["test/a_test.exs"]
+    }
+    None -> {
+      assert false
+    }
+  }
+}
+
+test "a run judged by a file with no test in it stops, naming the file" {
+  let found = judged_by_a(["test/c_test.exs"])
+
+  assert found.report == None
+  assert is_some(index_of(found.failure |> unwrap_or(""), "`test/c_test.exs`"))
 }

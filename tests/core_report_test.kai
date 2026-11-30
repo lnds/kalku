@@ -62,7 +62,8 @@ fn report_of(survivors: [Survivor], counts: Counts, blockers: [Blocker]) : Repor
     whole: false,
     costs: [],
     weighed: None,
-    sample: None
+    sample: None,
+    judged_by: []
   }
 
 fn plain() : Report =

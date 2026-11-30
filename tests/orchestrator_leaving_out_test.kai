@@ -43,7 +43,8 @@ fn asking_of(script: String) : Asking = Asking {
   reuse: false,
   every_kill: false,
   whole: false,
-  sample: None
+  sample: None,
+  tests_from: []
 }
 
 fn learnt(script: String) : Result[measure.Known, String] / Process + Spawn + Clock + File =

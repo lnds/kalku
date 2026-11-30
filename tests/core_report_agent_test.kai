@@ -68,7 +68,8 @@ fn report_of(survivors: [Survivor], counts: Counts) : Report = Report {
   whole: false,
   costs: [],
   weighed: None,
-  sample: None
+  sample: None,
+  judged_by: []
 }
 
 fn one() : Counts = tally([Cast(Killed), Cast(Survived)])

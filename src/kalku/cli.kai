@@ -45,7 +45,8 @@ pub type Wanted = {
   store: Bool,
   watch: Bool,
   every_kill: Bool,
-  sample: Option[Int]
+  sample: Option[Int],
+  tests: [String]
 }
 
 #[doc("How a run prints what it found.")]
@@ -147,7 +148,8 @@ pub fn nothing_wanted() : Wanted = Wanted {
   store: false,
   watch: false,
   every_kill: false,
-  sample: None
+  sample: None,
+  tests: []
 }
 
 fn read_wanted(args: [String], so_far: Wanted) : Command = match args {
@@ -176,6 +178,12 @@ fn read_wanted(args: [String], so_far: Wanted) : Command = match args {
     None -> Misused("`--format` takes human, agent, json or github, not `#{name}`")
     Some(shape) -> read_wanted(rest, Wanted { ...so_far, shape: shape })
   }
+  ["--tests"] -> Misused("`--tests` needs a test file, such as `test/my_app/parser_test.exs`")
+  ["--tests", path, ...rest] -> if starts_with(path, "-") {
+    Misused("`--tests` takes a test file, not the option `#{path}`")
+  } else {
+    read_wanted(rest, Wanted { ...so_far, tests: so_far.tests ++ [path] })
+  }
   ["--since"] -> Misused("`--since` needs a ref, such as `origin/main`")
   ["--since", ref, ...rest] -> if starts_with(ref, "-") {
     Misused("`--since` takes a ref, not the option `#{ref}`")
@@ -197,7 +205,14 @@ fn read_wanted(args: [String], so_far: Wanted) : Command = match args {
 # answer to the same question. A change has its own files too.
 fn whole_or_named(w: Wanted) : Command =
   match first_some(
-    [whole_refusal(w), sample_refusal(w), store_refusal(w), every_kill_refusal(w), watch_refusal(w)]
+    [
+      whole_refusal(w),
+      sample_refusal(w),
+      store_refusal(w),
+      every_kill_refusal(w),
+      watch_refusal(w),
+      tests_refusal(w)
+    ]
   ) {
     Some(why) -> Misused(why)
     None -> Measure(w)
@@ -246,6 +261,19 @@ fn every_kill_refusal(w: Wanted) : Option[String] = if w.every_kill and (not w.a
   None
 }
 
+# A run judged by some test files has the score of those tests, not of the
+# project: it estimates nothing about the whole, stores nothing to hold the
+# whole to, and cannot weigh the suite it left out.
+fn tests_refusal(w: Wanted) : Option[String] = if is_empty(w.tests) {
+  None
+} else if w.store or is_some(w.sample) or w.every_kill {
+  Some(
+    "`--tests` judges wekufe by some test files alone: it goes with neither `--store-baseline`, `--sample` nor `--every-kill`, which are about the whole suite"
+  )
+} else {
+  None
+}
+
 # A watch prints one report after another, and each of these is about one
 # report: a stored baseline, a part of a plan, a document a program reads.
 fn watch_refusal(w: Wanted) : Option[String] = if not w.watch {
@@ -274,6 +302,10 @@ fn recasting(args: [String]) : Command = match read_wanted(
     Misused("`kalku cast` names wekufe; `--since` is for `kalku run`")
   } else if w.watch {
     Misused("`kalku cast` re-casts once; `--watch` is for `kalku run`")
+  } else if not is_empty(w.tests) {
+    Misused(
+      "`kalku cast` re-casts against the tests that reach a wekufe; `--tests` is for `kalku run`"
+    )
   } else if is_empty(w.files) {
     Misused("`kalku cast` needs a wekufe to re-cast")
   } else {

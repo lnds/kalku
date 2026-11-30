@@ -69,7 +69,8 @@ fn shard_report(i: Int, n: Int, killed: Int) : Report {
     whole: true,
     costs: [],
     weighed: None,
-    sample: None
+    sample: None,
+    judged_by: []
   }
 }
 
@@ -194,6 +195,7 @@ test "a report read back is the report that was written, less its blockers" {
       Trouble { wekufe: "x", at: Some(site_at("x", 4)), outcome: CompileError, said: Some("boom") }
     ],
     uncovered: [site_at("y", 5)],
+    judged_by: ["test/a_test.exs"],
     left_out: LeftOut {
       tests: [Failure { test_id: "t9", message: "red" }],
       differences: ["d"],
