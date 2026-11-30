@@ -216,14 +216,12 @@ pub fn combined(first: Report, rest: [Report]) : Report {
     },
     withheld: first_some(parts | .withheld),
     doubted: first_some(parts | .doubted),
-    reused: 
     # Each shard ran its own baseline; the most any of them reused is what
     # a reader of the merged report can be told without adding up tests
     # that are the same tests.
-    max(parts | .reused) |> unwrap_or(0),
-    recalled: 
+    reused: max(parts | .reused) |> unwrap_or(0),
     # Each shard recalled outcomes of its own wekufe, so they add up.
-    sum(parts | .recalled),
+    recalled: sum(parts | .recalled),
     deferred: max(parts | .deferred) |> unwrap_or(0),
     shard: None,
     stopped: None,

@@ -359,11 +359,10 @@ fn asking_for(
   declared: [equivalent.Entry]
 ) : Asking / Env + Process = Asking {
   ...kept_at(asking_of(c, pool_of(c), files, declared), c, ".", wanted.all),
-  limit: 
   # A change is already bounded by the diff, and a gate that answered for a
   # slice of one would pass a pull request over lines nobody looked at, so
   # a run asked about a change casts all of it unless told otherwise.
-  wanted.limit |> unwrap_or(if is_some(touched) or wanted.all { 0 } else { DEFAULT_LIMIT }),
+  limit: wanted.limit |> unwrap_or(if is_some(touched) or wanted.all { 0 } else { DEFAULT_LIMIT }),
   touched: touched,
   shard: wanted.shard,
   every_kill: wanted.every_kill,

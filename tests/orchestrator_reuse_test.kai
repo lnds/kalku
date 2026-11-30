@@ -156,7 +156,7 @@ test "a store nobody can read is said, and the whole suite runs" {
   let store = store_at("unreadable")
   gone(store)
   let _ = save(store, Store { setting: "s", tests: [] })
-  file.write(store, "not json")
+  assert is_ok(file.write(store, "not json"))
 
   assert is_some(index_of(load(store) |> err |> unwrap_or(""), "could not be read"))
   let found = measured("fingerprints.ndjson", store)

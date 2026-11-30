@@ -5,9 +5,15 @@ import slow
 # It starts a program, says which where the one measuring can read it, and
 # waits a minute for it: a suite under way, with a process of its own.
 test "starts a program and waits for it" {
-  let child = proc.start("/bin/sleep", ["60"])
-  file.write("child.pid", "#{child.pid}")
-  let _ = proc.wait(child)
+  match proc.start("/bin/sleep", ["60"]) {
+    Ok(child) -> {
+      assert is_ok(file.write("child.pid", "#{child.pid}"))
+      let _ = proc.wait(child)
+    }
+    Err(_) -> {
+      assert false
+    }
+  }
 
   assert above(4, 3)
 }

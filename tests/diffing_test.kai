@@ -89,17 +89,17 @@ fn repository(at: String) : Bool / Process + File {
   fresh(at)
   let _ = folders.create_dir(at)
   let _ = folders.create_dir("#{at}/lib")
-  file.write("#{at}/lib/a.ex", numbered(10, []))
+  assert is_ok(file.write("#{at}/lib/a.ex", numbered(10, [])))
   let init = git(at, ["init", "-q", "-b", "main"])
   let base = commit(at, "base")
   let branch = git(at, ["checkout", "-q", "-b", "feature"])
-  file.write("#{at}/lib/a.ex", numbered(12, [5, 11, 12]))
+  assert is_ok(file.write("#{at}/lib/a.ex", numbered(12, [5, 11, 12])))
   let change = commit(at, "the change")
   let back = git(at, ["checkout", "-q", "main"])
-  file.write("#{at}/lib/a.ex", numbered(10, [8]))
+  assert is_ok(file.write("#{at}/lib/a.ex", numbered(10, [8])))
   let moved = commit(at, "main moved on")
   let forth = git(at, ["checkout", "-q", "feature"])
-  file.write("#{at}/lib/a.ex", numbered(12, [2, 5, 11, 12]))
+  assert is_ok(file.write("#{at}/lib/a.ex", numbered(12, [2, 5, 11, 12])))
   init and base and branch and change and back and moved and forth
 }
 
@@ -153,13 +153,13 @@ test "paths are relative to the project and only for what lies under it" {
   let _ = folders.create_dir("#{repo}/app")
   let _ = folders.create_dir("#{repo}/app/lib")
   let _ = folders.create_dir("#{repo}/other")
-  file.write("#{repo}/app/lib/a.ex", numbered(5, []))
-  file.write("#{repo}/other/b.ex", numbered(5, []))
+  assert is_ok(file.write("#{repo}/app/lib/a.ex", numbered(5, [])))
+  assert is_ok(file.write("#{repo}/other/b.ex", numbered(5, [])))
   assert git(repo, ["init", "-q", "-b", "main"])
   assert commit(repo, "base")
   assert git(repo, ["checkout", "-q", "-b", "feature"])
-  file.write("#{repo}/app/lib/a.ex", numbered(5, [3]))
-  file.write("#{repo}/other/b.ex", numbered(5, [3]))
+  assert is_ok(file.write("#{repo}/app/lib/a.ex", numbered(5, [3])))
+  assert is_ok(file.write("#{repo}/other/b.ex", numbered(5, [3])))
   assert commit(repo, "touches both")
 
   match diffing.since("#{repo}/app", "main") {
@@ -230,7 +230,7 @@ test "a ref that shares no history says to fetch more of it" {
   let at = scratch("unrelated")
   assert repository(at)
   assert git(at, ["checkout", "-q", "--orphan", "unrelated"])
-  file.write("#{at}/lib/other.ex", "x\n")
+  assert is_ok(file.write("#{at}/lib/other.ex", "x\n"))
   assert commit(at, "an unrelated root")
   assert git(at, ["checkout", "-q", "feature"])
 

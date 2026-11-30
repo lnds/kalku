@@ -44,7 +44,7 @@ fn project(name: String, marker: String) : String / Env + Process + File {
   gone(dir)
   gone(reni_here(dir))
   let _ = folders.create_dir(dir)
-  file.write("#{dir}/#{marker}", "")
+  assert is_ok(file.write("#{dir}/#{marker}", ""))
   dir
 }
 
@@ -142,7 +142,7 @@ test "the summoning in the reni is written again by every run" {
   let dir = project("again", "mix.exs")
   let _ = passing_through(dir)
   let summon = "#{reni_here(dir)}/#{OUTSIDE_SUMMONER}"
-  file.write(summon, "not a summoning")
+  assert is_ok(file.write(summon, "not a summoning"))
   let _ = passing_through(dir)
 
   assert summon_is_current(ok(file.read(summon)) ?? "")
@@ -165,7 +165,7 @@ test "a directory that does not say what it is written in is not guessed at" {
 test "what a run cast in a project nobody set up is remembered in the reni" {
   let dir = project("ledger", "mix.exs")
   let _ = passing_through(dir)
-  remember_in(dir, [a_cast("w1")])
+  assert is_ok(remember_in(dir, [a_cast("w1")]))
 
   assert (ledger_in(dir) | .wekufe) == ["w1"]
   assert file.exists("#{reni_here(dir)}/runs.ndjson")
@@ -177,9 +177,9 @@ test "what a run cast in a project nobody set up is remembered in the reni" {
 
 test "a project that was set up keeps its own ledger" {
   let dir = project("settled", "mix.exs")
-  file.write("#{dir}/#{CONFIG_PATH}", "")
+  assert is_ok(file.write("#{dir}/#{CONFIG_PATH}", ""))
   let _ = folders.create_dir("#{dir}/.kalku")
-  remember_in(dir, [a_cast("w1")])
+  assert is_ok(remember_in(dir, [a_cast("w1")]))
 
   assert (ledger_in(dir) | .wekufe) == ["w1"]
   assert file.exists("#{dir}/#{LEDGER_PATH}")
