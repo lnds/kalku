@@ -329,14 +329,21 @@ pub fn read_by(
   let narrowed =
     reported |> map(entries => told.without(entries ++ coverage_of(kept), failing | .test_id))
   let recalling = recalling_of(keeping, asking.reuse, prints_from(baseline, kept))
-  only_by(
+  let judged = judged_by_files(
     asking.tests_from,
     files_ran(baseline, kept),
-    Known {
-      sites: sites,
+    Judged {
       tests: suite,
       coverage: narrowed |> map(.coverage),
-      durations: durations_of(baseline) ++ (timings_of(kept) | (t => (t.test_id, t.duration_ms))),
+      durations: durations_of(baseline) ++ (timings_of(kept) | (t => (t.test_id, t.duration_ms)))
+    }
+  )!
+  Ok(
+    Known {
+      sites: sites,
+      tests: judged.tests,
+      coverage: judged.coverage,
+      durations: judged.durations,
       skipped: found.skipped,
       left_out: failing,
       differences: differences_of(baseline),
@@ -348,28 +355,6 @@ pub fn read_by(
       recalling: recalling
     }
   )
-}
-
-# What a run judged by some test files knows: the tests in them, and the
-# coverage and timings of those alone. A run judged by the suite knows all.
-fn only_by(named: [String], ran: [(String, String)], known: Known) : Result[Known, String] =
-  if is_empty(named) {
-    Ok(known)
-  } else {
-    let keep = member_of(tests_in(named, ran, known.tests)!)
-    Ok(
-      Known {
-        ...known,
-        tests: known.tests |? keep,
-        coverage: known.coverage |> option.map(entries => covered_by(entries, keep)),
-        durations: known.durations |? (d => keep(d.fst))
-      }
-    )
-  }
-
-fn files_ran(reply: KalkuReply, kept: [Kept]) : [(String, String)] = match reply {
-  BaselineDone(m) -> (m.tests | (t => (t.test_id, t.file))) ++ (kept | (k => (k.test_id, k.file)))
-  _ -> kept | (k => (k.test_id, k.file))
 }
 
 fn greet(k: Kalku, asking: Asking) : Result[Unit, String] / Process =

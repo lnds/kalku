@@ -13,6 +13,8 @@ others.
 """)]
 
 import kalku.wire.shapes
+import kalku.wire.kalku_msg
+import kalku.core.reusing
 import kalku.core.lookup
 import kalku.core.distinct
 
@@ -37,6 +39,39 @@ pub fn tests_in(named: [String], ran: [(String, String)], judging: [String]) : R
     missing -> Err(
       "`--tests` names #{join(missing | (f => "`#{f}`"), ", ")}, where the baseline ran no passing test: name a test file as the project's suite runs it, from the project's root"
     )
+  }
+}
+
+#[doc("What a run is judged by: its tests, the lines they reach, and how long each takes.")]
+pub type Judged = { tests: [String], coverage: Option[[CoverageEntry]], durations: [(String, Int)] }
+
+#[doc("""
+What a run named test files is judged by: the tests in them, and the
+coverage and timings of those alone. A run that named none is judged by all.
+""")]
+pub fn judged_by_files(named: [String], ran: [(String, String)], all: Judged) : Result[
+  Judged,
+  String
+] =
+  if is_empty(named) {
+    Ok(all)
+  } else {
+    let keep = member_of(tests_in(named, ran, all.tests)!)
+    Ok(
+      Judged {
+        tests: all.tests |? keep,
+        coverage: all.coverage |> option.map(entries => covered_by(entries, keep)),
+        durations: all.durations |? (d => keep(d.fst))
+      }
+    )
+  }
+
+#[doc("Each test a baseline ran or reused, with the file the kalku said it is in.")]
+pub fn files_ran(reply: KalkuReply, kept: [Kept]) : [(String, String)] {
+  let reused = kept | (k => (k.test_id, k.file))
+  match reply {
+    BaselineDone(m) -> (m.tests | (t => (t.test_id, t.file))) ++ reused
+    _ -> reused
   }
 }
 
