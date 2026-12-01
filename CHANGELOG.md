@@ -1,3 +1,9 @@
+## v0.35.0 (2026-11-30)
+
+### Added
+
+- judge a run by some test files with --tests (#613)
+
 ## v0.34.1 (2026-11-11)
 
 ### Fixed
